@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>SIM SMS Gateway</title>
+<style>
+:root{
+  --bg1:#0f1020;--bg2:#1b1b3a;
+  --card:rgba(255,255,255,.06);--card-line:rgba(255,255,255,.09);
+  --field:rgba(255,255,255,.07);
+  --text:#eceefc;--muted:#9a9cc0;
+  --brand:#8b83ff;--brand2:#5b8def;
+  --ok:#2ee59d;--warn:#ffb454;--bad:#ff5c7a;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+}
+@media(prefers-color-scheme:light){
+  :root{
+    --bg1:#f3f4fb;--bg2:#e6e8f8;
+    --card:rgba(255,255,255,.8);--card-line:rgba(30,30,80,.1);
+    --field:rgba(30,30,80,.05);
+    --text:#16172e;--muted:#62648a;
+    --brand:#5b52e6;--brand2:#3b6fe0;
+    --ok:#0f9d6a;--warn:#b86e00;--bad:#d6264a;
+    --shadow:0 10px 30px rgba(40,40,100,.12);
+  }
+}
+*{box-sizing:border-box}
+html{background:var(--bg1)}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2)) fixed;
+}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+
+/* header */
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.logo{
+  width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+}
+.logo svg{width:22px;height:22px}
+.brand{flex:1;min-width:150px}
+.brand h1{margin:0;font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+
+.pill{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;
+  font-size:13px;font-weight:600;white-space:nowrap;
+  background:color-mix(in srgb,var(--c,var(--muted)) 16%,transparent);color:var(--c,var(--muted));
+}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.pill.on{--c:var(--ok)}.pill.on .dot{animation:pulse 2s infinite}
+.pill.off,.pill.failed{--c:var(--bad)}
+.pill.queued{--c:var(--muted)}
+.pill.sending{--c:var(--warn)}
+.pill.sent{--c:var(--ok)}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}
+  70%,100%{box-shadow:0 0 0 8px transparent}
+}
+
+/* layout */
+.grid{display:grid;gap:16px;grid-template-columns:1fr;align-items:start}
+@media(min-width:900px){.grid{grid-template-columns:380px 1fr;gap:20px}.side{position:sticky;top:20px}}
+.side{display:grid;gap:16px}
+
+.card{
+  background:var(--card);border:1px solid var(--card-line);border-radius:22px;
+  padding:20px;box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.card h2{margin:0 0 14px;font-size:16px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card h2 small{margin-left:auto;font-weight:500;color:var(--muted);font-size:12px}
+
+/* form */
+label{display:block;margin:14px 0 6px;color:var(--muted);font-size:13px}
+label:first-of-type{margin-top:0}
+.field{position:relative}
+input,textarea{
+  font:inherit;width:100%;padding:12px 14px;border-radius:14px;color:var(--text);
+  background:var(--field);border:1px solid transparent;transition:border-color .15s,background .15s;
+}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
+input:focus,textarea:focus{outline:none;border-color:var(--brand);background:transparent}
+textarea{min-height:110px;resize:vertical}
+.field input[type=password],.field input.reveal{padding-right:64px}
+.toggle{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0;width:auto;
+  padding:6px 10px;font-size:12px;border-radius:10px;background:transparent;color:var(--brand);font-weight:600;
+}
+.toggle:hover{background:var(--field);filter:none}
+.counter{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+
+button{
+  font:inherit;font-weight:650;font-size:15px;cursor:pointer;border:0;color:#fff;
+  width:100%;margin-top:16px;padding:13px 20px;border-radius:14px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  box-shadow:0 8px 24px color-mix(in srgb,var(--brand) 35%,transparent);
+  transition:transform .1s,filter .15s;
+}
+button:hover{filter:brightness(1.1)}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+#msg{margin-top:12px;font-size:13px;min-height:20px}
+#msg.ok{color:var(--ok)}#msg.err{color:var(--bad)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{
+  padding:12px;border-radius:16px;text-align:center;
+  background:color-mix(in srgb,var(--c,var(--muted)) 12%,transparent);
+}
+.stat b{display:block;font-size:22px;line-height:1.2;color:var(--c,var(--text))}
+.stat span{font-size:12px;color:var(--muted)}
+.stat.s-ok{--c:var(--ok)}.stat.s-bad{--c:var(--bad)}.stat.s-wait{--c:var(--warn)}
+
+/* messages table */
+.tablewrap{border-radius:16px;overflow:hidden;border:1px solid var(--card-line)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:12px 14px;vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--muted);background:var(--field)}
+td{border-top:1px solid var(--card-line)}
+td.body{max-width:340px;overflow-wrap:anywhere}
+td.id,td.time{color:var(--muted);white-space:nowrap}
+tbody tr:hover{background:var(--field)}
+.err-text{font-size:12px;color:var(--bad);margin-top:4px;overflow-wrap:anywhere}
+
+.empty{text-align:center;color:var(--muted);padding:36px 16px}
+.empty svg{width:40px;height:40px;opacity:.5;display:block;margin:0 auto 8px}
+
+/* mobile: table rows become cards */
+@media(max-width:640px){
+  main{padding:16px 12px 40px}
+  .card{padding:16px;border-radius:20px}
+  .tablewrap{border:0;border-radius:0}
+  table,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tr{
+    display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px;margin-bottom:10px;
+    border:1px solid var(--card-line);border-radius:16px;background:var(--field);
+  }
+  td{border:0;padding:2px 0;max-width:none!important}
+  td.id{display:none}
+  td.to{font-weight:600}
+  td.status{grid-column:2;grid-row:1;text-align:right}
+  td.body{grid-column:1 / -1}
+  td.time{grid-column:1 / -1;font-size:12px}
+  tbody tr:hover{background:var(--field)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><main>
+
+<header>
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  </div>
+  <div class="brand">
+    <h1>SIM SMS Gateway</h1>
+    <p>Send SMS through your phone's SIM</p>
+  </div>
+  <span id="dev" class="pill off"><span class="dot"></span>checking…</span>
+</header>
+
+<div class="grid">
+  <div class="side">
+    <section class="card">
+      <h2>Send SMS</h2>
+      <label for="to">Phone number (international format)</label>
+      <input id="to" placeholder="+923001234567" inputmode="tel" autocomplete="off">
+      <label for="text">Message</label>
+      <textarea id="text" placeholder="Type your message"></textarea>
+      <div class="counter"><span id="chars">0 characters</span><span id="parts">0 SMS</span></div>
+      <button id="send">Send SMS</button>
+      <div id="msg" role="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>API key</h2>
+      <div class="field">
+        <input id="key" type="password" placeholder="Paste the API_KEY from your .env" autocomplete="off" aria-label="API key">
+        <button type="button" class="toggle" id="tg">Show</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Messages <small id="updated"></small></h2>
+    <div class="stats" style="margin-bottom:16px">
+      <div class="stat s-ok"><b id="n-sent">0</b><span>Sent</span></div>
+      <div class="stat s-wait"><b id="n-wait">0</b><span>Waiting</span></div>
+      <div class="stat s-bad"><b id="n-fail">0</b><span>Failed</span></div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>To</th><th>Message</th><th>Status</th><th>Time (UTC)</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        No messages yet. Send your first SMS from the form.
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+$('key').value=localStorage.getItem('key')||'';
+// If the page is served by the gateway itself on this machine, the server
+// hands us the key so you never have to paste it.
+fetch('/config').then(r=>r.ok?r.json():null).then(c=>{
+  if(c&&c.api_key&&!$('key').value){$('key').value=c.api_key;localStorage.setItem('key',c.api_key)}
+  refresh();
+}).catch(()=>{});
+$('key').addEventListener('input',()=>{localStorage.setItem('key',$('key').value);refresh()});
+
+// show / hide key
+$('tg').onclick=()=>{
+  const k=$('key'),show=k.type==='password';
+  k.type=show?'text':'password';
+  $('tg').textContent=show?'Hide':'Show';
+};
+
+// character + SMS part counter
+function count(){
+  const t=$('text').value,n=t.length;
+  const uni=/[^\x00-\x7F]/.test(t);
+  const single=uni?70:160,multi=uni?67:153;
+  const parts=n===0?0:(n<=single?1:Math.ceil(n/multi));
+  $('chars').textContent=n+(n===1?' character':' characters')+(uni?' (unicode)':'');
+  $('parts').textContent=parts+(parts===1?' SMS':' SMS');
+}
+$('text').addEventListener('input',count);count();
+
+async function api(path,opt={}){
+  const r=await fetch(path,{...opt,headers:{'X-API-Key':$('key').value,'Content-Type':'application/json'}});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok){const d=data.detail;throw new Error(typeof d==='string'?d:JSON.stringify(d)||r.status)}
+  return data;
+}
+function cell(tr,text,cls){const td=document.createElement('td');td.textContent=text;if(cls)td.className=cls;tr.appendChild(td);return td}
+
+async function refresh(){
+  try{
+    const s=await api('/device/status');
+    const d=$('dev');
+    d.innerHTML='<span class="dot"></span>'+(s.online?'Phone online':'Phone offline');
+    d.className='pill '+(s.online?'on':'off');
+    const list=await api('/sms?limit=100');
+    const body=$('rows');body.replaceChildren();
+    $('empty').hidden=list.length>0;
+    let sent=0,wait=0,fail=0;
+    for(const m of list){
+      if(m.status==='sent')sent++;
+      else if(m.status==='failed')fail++;
+      else wait++;
+      const tr=document.createElement('tr');
+      cell(tr,m.id,'id');cell(tr,m.to_number,'to');cell(tr,m.body,'body');
+      const st=cell(tr,'','status');const p=document.createElement('span');
+      p.className='pill '+m.status;p.textContent=m.status;st.appendChild(p);
+      if(m.error){const e=document.createElement('div');e.className='err-text';e.textContent=m.error;st.appendChild(e)}
+      cell(tr,(m.created_at||'').replace('T',' ').slice(0,19),'time');
+      body.appendChild(tr);
+    }
+    $('n-sent').textContent=sent;$('n-wait').textContent=wait;$('n-fail').textContent=fail;
+    $('updated').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }catch(e){
+    const d=$('dev');d.innerHTML='<span class="dot"></span>'+e.message;d.className='pill off';
+  }
+}
+
+$('send').onclick=async()=>{
+  const msg=$('msg'),btn=$('send');
+  msg.textContent='';msg.className='';
+  btn.disabled=true;btn.textContent='Sending…';
+  try{
+    const r=await api('/sms/send',{method:'POST',body:JSON.stringify({to:$('to').value,message:$('text').value})});
+    msg.textContent='Queued as #'+r.id+'. The phone will send it within a few seconds.';msg.classList.add('ok');
+    $('text').value='';count();refresh();
+  }catch(e){msg.textContent='Could not send: '+e.message;msg.classList.add('err')}
+  finally{btn.disabled=false;btn.textContent='Send SMS'}
+};
+refresh();setInterval(refresh,4000);
+</script></main></body></html>
